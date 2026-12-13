@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Layanan RT 14 / RW 12 - Kelurahan Candirenggo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Font khusus dokumen surat resmi agar persis seperti blangko fisik */
+    .surat-font {
+      font-family: 'Tinos', 'Times New Roman', Times, serif;
+    }
+
+    .dot-line {
+      border-bottom: 1.5px dotted #1f2937;
+      display: inline-block;
+      min-height: 1.2em;
+    }
+
+    /* CSS Khusus Cetak / Print PDF */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printable-surat-area, #printable-surat-area * {
+        visibility: visible !important;
+      }
+      #printable-surat-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 12mm 16mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 12pt !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION (Pengganti alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- MODAL KONFIRMASI CUSTOM (Pengganti confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin melanjutkan?</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 1. HALAMAN LOGIN (AWAL)                                   -->
+  <!-- ========================================================= -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-900 via-teal-800 to-slate-900 p-4">
+    <div class="max-w-md w-full bg-white/95 backdrop-blur rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+      <!-- Header Login -->
+      <div class="bg-gradient-to-r from-emerald-700 to-teal-700 px-6 py-7 text-center text-white relative overflow-hidden">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/15 backdrop-blur mb-3 shadow-inner">
+          <svg class="w-8 h-8 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Portal Layanan Digital RT 14</h1>
+        <p class="text-emerald-100 text-xs sm:text-sm mt-1 font-medium">RT 14 / RW 12 • Kelurahan Candirenggo</p>
+        <p class="text-amber-200 text-xs italic mt-0.5">"Se Duluran Sak Lawase"</p>
+      </div>
+
+      <!-- Tab Pemilih Role (Warga vs Admin) -->
+      <div class="p-6 sm:p-8">
+        <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl mb-6">
+          <button type="button" id="tab-role-warga" onclick="switchLoginRole('warga')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-white text-emerald-700">
+            👤 Warga (User)
+          </button>
+          <button type="button" id="tab-role-admin" onclick="switchLoginRole('admin')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900">
+            🛡️ Pengurus / Admin
+          </button>
+        </div>
+
+        <!-- Form Login Warga -->
+        <form id="form-login-warga" onsubmit="handleLoginWarga(event)" class="space-y-4">
+          <div>
+            <label for="warga-nama" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nama Lengkap Warga <span class="text-rose-500">*</span></label>
+            <input type="text" id="warga-nama" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium transition" />
+          </div>
+          <div>
+            <label for="warga-rumah" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nomor Rumah / Blok <span class="text-slate-400 font-normal">(Opsional)</span></label>
+            <input type="text" id="warga-rumah" placeholder="Contoh: Blok C No. 12" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium transition" />
+          </div>
+          <div class="pt-2">
+            <button type="submit" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+              <span>Masuk ke Layanan Warga</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            </button>
+          </div>
+          <p class="text-xs text-center text-slate-500 pt-1">Mode Warga hanya dapat mengakses layanan mandiri & melihat berita tanpa hak ubah struktur web.</p>
+        </form>
+
+        <!-- Form Login Admin -->
+        <form id="form-login-admin" onsubmit="handleLoginAdmin(event)" class="space-y-4 hidden">
+          <div>
+            <label for="admin-nama" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nama Pengurus RT <span class="text-rose-500">*</span></label>
+            <input type="text" id="admin-nama" required placeholder="Contoh: H. Ahmad Sudirman" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-medium transition" />
+          </div>
+          <div>
+            <label for="admin-pin" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">PIN / Password Admin <span class="text-rose-500">*</span></label>
+            <input type="password" id="admin-pin" required placeholder="Masukkan PIN Admin" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-medium transition" />
+            <p id="login-pin-hint" class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2">
+              🔑 PIN Admin default: <strong class="font-mono select-all">admin123</strong> (Dapat diubah di Panel Admin)
+            </p>
+          </div>
+          <div class="pt-2">
+            <button type="submit" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-amber-300 font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+              <span>Masuk sebagai Admin RT</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 2. HALAMAN UTAMA (DASHBOARD WARGA & ADMIN)                -->
+  <!-- ========================================================= -->
+  <div id="main-app" class="hidden flex-1 flex flex-col">
+
+    <!-- A. BAGIAN PALING ATAS: HEADER SAPAAN PERSONAL -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm" id="header-avatar">
+            W
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm sm:text-base font-extrabold text-slate-900">Halo, <span id="header-user-name" class="text-emerald-700">Warga</span>!</span>
+              <span id="header-role-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                Warga RT 14 / RW 12
+              </span>
+            </div>
+            <p class="text-xs text-slate-500" id="header-rt-info">RT 14 / RW 12 • Kelurahan Candirenggo</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="logout()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8">
+
+      <!-- B. BANNER UTAMA DENGAN OVERLAY SAPAAN HALO & "SE DULURAN SAK LAWASE" -->
+      <section class="relative rounded-3xl overflow-hidden shadow-xl border border-emerald-900/10 no-print">
+        <!-- Ilustrasi / Visual Background Kampung Rukun -->
+        <div class="absolute inset-0 bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800"></div>
+        <svg class="absolute inset-0 w-full h-full opacity-20 object-cover" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="batik-grid" width="60" height="60" patternUnits="userSpaceOnUse">
+              <circle cx="30" cy="30" r="18" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+              <path d="M30 0 L60 30 L30 60 L0 30 Z" fill="none" stroke="#34d399" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="1200" height="400" fill="url(#batik-grid)" />
+          <!-- Siluet Gunung & Rumah Kampung -->
+          <path d="M0 320 Q 250 180 550 300 T 1200 240 L 1200 400 L 0 400 Z" fill="#064e3b" />
+          <path d="M0 360 Q 400 260 800 350 T 1200 310 L 1200 400 L 0 400 Z" fill="#022c22" />
+        </svg>
+
+        <!-- Konten Overlay di atas Banner -->
+        <div class="relative z-10 px-6 py-10 sm:px-12 sm:py-14 md:py-16 flex flex-col justify-center text-white">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 w-fit mb-4">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="text-xs sm:text-sm font-semibold text-emerald-100">Halo, <span id="banner-user-name" class="text-white font-bold">Warga</span> — Selamat Datang!</span>
+          </div>
+
+          <h2 class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-amber-300 drop-shadow-md uppercase">
+            "Se Duluran Sak Lawase"
+          </h2>
+
+          <p class="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-emerald-50 max-w-2xl leading-relaxed">
+            Guyub rukun membangun kebersamaan warga <strong id="banner-rt-rw" class="text-white">RT 14 / RW 12 Kelurahan Candirenggo</strong> yang aman, bersih, transparan, dan saling peduli antar sesama.
+          </p>
+
+          <div class="mt-6 flex flex-wrap gap-3 text-xs sm:text-sm">
+            <span class="px-3.5 py-1.5 rounded-xl bg-emerald-800/80 border border-emerald-600/50 text-emerald-100">
+              📍 RT 14 / RW 12 • Kelurahan Candirenggo
+            </span>
+            <span id="banner-rumah-chip" class="hidden px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-medium">
+              🏠 Rumah: -
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- C. BILAH KONTROL / MENU LAYANAN RT -->
+      <section class="no-print">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-2 h-6 rounded-full bg-emerald-600 inline-block"></span>
+            Bilah Layanan & Kontrol RT
+          </h3>
+          <span class="text-xs text-slate-500 hidden sm:inline">Pilih menu layanan di bawah ini</span>
+        </div>
+
+        <div id="control-bar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+          <!-- Tombol 1: Surat Pengantar -->
+          <button onclick="switchServiceTab('surat')" id="nav-btn-surat" class="service-tab-btn p-4 rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20 border border-emerald-600 flex flex-col items-start gap-2 text-left transition">
+            <span class="p-2 rounded-xl bg-white/20 text-lg">📄</span>
+            <div>
+              <div class="font-bold text-xs sm:text-sm">Surat Pengantar</div>
+              <div class="text-[11px] opacity-85">KTP, KSK, Pindah, dll</div>
+            </div>
+          </button>
+
+          <!-- Tombol 2: Aduan & Laporan Warga -->
+          <button onclick="switchServiceTab('aduan')" id="nav-btn-aduan" class="service-tab-btn p-4 rounded-2xl bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200 flex flex-col items-start gap-2 text-left transition">
+            <span class="p-2 rounded-xl bg-amber-100 text-amber-700 text-lg">📢</span>
+            <div>
+              <div class="font-bold text-xs sm:text-sm">Aduan & Aspirasi</div>
+              <div class="text-[11px] text-slate-500">Lapor keamanan/lingkungan</div>
+            </div>
+          </button>
+
+          <!-- Tombol 3: Info Kas & Iuran -->
+          <button onclick="switchServiceTab('kas')" id="nav-btn-kas" class="service-tab-btn p-4 rounded-2xl bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200 flex flex-col items-start gap-2 text-left transition">
+            <span class="p-2 rounded-xl bg-sky-100 text-sky-700 text-lg">💰</span>
+            <div>
+              <div class="font-bold text-xs sm:text-sm">Kas & Iuran RT</div>
+              <div class="text-[11px] text-slate-500">Transparansi keuangan</div>
+            </div>
+          </button>
+
+          <!-- Tombol 4: Jadwal Ronda & Kegiatan -->
+          <button onclick="switchServiceTab('jadwal')" id="nav-btn-jadwal" class="service-tab-btn p-4 rounded-2xl bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200 flex flex-col items-start gap-2 text-left transition">
+            <span class="p-2 rounded-xl bg-purple-100 text-purple-700 text-lg">📅</span>
+            <div>
+              <div class="font-bold text-xs sm:text-sm">Ronda & Kegiatan</div>
+              <div class="text-[11px] text-slate-500">Jadwal siskamling & agenda</div>
+            </div>
+          </button>
+
+          <!-- Tombol 5: KHUSUS ADMIN RT -->
+          <button onclick="switchServiceTab('admin')" id="nav-btn-admin" class="hidden col-span-2 sm:col-span-4 lg:col-span-1 service-tab-btn p-4 rounded-2xl bg-slate-900 text-amber-300 hover:bg-slate-800 border border-slate-800 flex flex-col items-start gap-2 text-left transition">
+            <span class="p-2 rounded-xl bg-amber-400/20 text-amber-300 text-lg">⚙️</span>
+            <div>
+              <div class="font-bold text-xs sm:text-sm">Panel Admin RT</div>
+              <div class="text-[11px] text-slate-300">ACC Surat, Berita & Kop</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- KONTEN DINAMIS SESUAI MENU LAYANAN YANG DIPILIH            -->
+      <!-- ========================================================= -->
+
+      <!-- TAB 1: MODUL SURAT PENGANTAR RT (FORMAT PERSIS FOTO) -->
+      <section id="panel-surat" class="service-panel space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- FORM INPUT DATA PEMOHON (KIRI) -->
+          <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6 no-print">
+            <div class="border-b border-slate-100 pb-4 mb-5">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">Formulir Online</span>
+              <h4 class="text-lg font-extrabold text-slate-900 mt-1.5">Buat Surat Pengantar RT</h4>
+              <p class="text-xs text-slate-500 mt-0.5">Isi data di bawah, pratinjau surat di samping akan otomatis terisi sesuai blangko Kelurahan Candirenggo.</p>
+            </div>
+
+            <form id="form-surat" onsubmit="submitSuratPengajuan(event)" class="space-y-3.5 text-sm">
+              <!-- Nomor Surat, Lampiran & Tanggal Surat -->
+              <div class="bg-emerald-50/60 p-3 rounded-2xl border border-emerald-200/80 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nomor Surat (Opsional)</label>
+                    <input type="text" id="s_nomor" oninput="updateSuratPreview()" placeholder="....... / RT 14 / 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Lampiran</label>
+                    <input type="text" id="s_lampiran" value="-" oninput="updateSuratPreview()" placeholder="-" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Surat (Candirenggo)</label>
+                  <input type="date" id="s_tanggal_picker" onchange="updateSuratPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+                </div>
+              </div>
+
+              <!-- Jenis Kelamin -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Kelamin</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="radio" name="s_jk" value="laki" checked onchange="updateSuratPreview()" class="text-emerald-600 focus:ring-emerald-500">
+                    <span class="text-xs font-semibold">Laki-laki</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="radio" name="s_jk" value="perempuan" onchange="updateSuratPreview()" class="text-emerald-600 focus:ring-emerald-500">
+                    <span class="text-xs font-semibold">Perempuan</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Nama -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                <input type="text" id="s_nama" required oninput="updateSuratPreview()" placeholder="Nama lengkap sesuai KTP" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+              </div>
+
+              <!-- Tempat / Tgl Lahir -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tempat / Tgl. Lahir *</label>
+                <input type="text" id="s_ttl" required oninput="updateSuratPreview()" placeholder="Contoh: Malang, 17 Agustus 1990" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+              </div>
+
+              <!-- Kebangsaan & Agama -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Kebangsaan</label>
+                  <input type="text" id="s_kebangsaan" value="INDONESIA" oninput="updateSuratPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Agama *</label>
+                  <select id="s_agama" onchange="updateSuratPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                    <option value="Islam">Islam</option>
+                    <option value="Kristen">Kristen</option>
+                    <option value="Katolik">Katolik</option>
+                    <option value="Hindu">Hindu</option>
+                    <option value="Buddha">Buddha</option>
+                    <option value="Konghucu">Konghucu</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Pekerjaan & Pendidikan -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Pekerjaan *</label>
+                  <input type="text" id="s_pekerjaan" required oninput="updateSuratPreview()" placeholder="Contoh: Karyawan Swasta" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Pendidikan Terakhir *</label>
+                  <select id="s_pendidikan" onchange="updateSuratPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                    <option value="SD / Sederajat">SD / Sederajat</option>
+                    <option value="SMP / Sederajat">SMP / Sederajat</option>
+                    <option value="SMA / SMK / Sederajat" selected>SMA / SMK / Sederajat</option>
+                    <option value="Diploma (D1/D2/D3)">Diploma (D1/D2/D3)</option>
+                    <option value="Sarjana (S1)">Sarjana (S1)</option>
+                    <option value="Magister / Doktor (S2/S3)">Magister / Doktor (S2/S3)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Status Perkawinan (1. Kawin 2. Belum Kawin 3. Janda / Duda) -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Status Perkawinan</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="flex items-center gap-1.5 p-2 rounded-xl border border-slate-200 cursor-pointer text-xs">
+                    <input type="radio" name="s_status" value="1" checked onchange="updateSuratPreview()" class="text-emerald-600">
+                    <span>1. Kawin</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 p-2 rounded-xl border border-slate-200 cursor-pointer text-xs">
+                    <input type="radio" name="s_status" value="2" onchange="updateSuratPreview()" class="text-emerald-600">
+                    <span>2. Belum Kawin</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 p-2 rounded-xl border border-slate-200 cursor-pointer text-xs">
+                    <input type="radio" name="s_status" value="3" onchange="updateSuratPreview()" class="text-emerald-600">
+                    <span>3. Janda/Duda</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- No KTP & No KSK -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">No. KTP (NIK) *</label>
+                  <input type="text" id="s_ktp" required maxlength="16" oninput="updateSuratPreview()" placeholder="16 digit NIK" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">No. KSK (No. KK) *</label>
+                  <input type="text" id="s_ksk" required maxlength="16" oninput="updateSuratPreview()" placeholder="16 digit No. KK" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+              </div>
+
+              <!-- Alamat -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Lengkap *</label>
+                <input type="text" id="s_alamat" required oninput="updateSuratPreview()" placeholder="Jl. Candirenggo RT 14 RW 12 Kel. Candirenggo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+              </div>
+
+              <!-- Keperluan Surat (1-5 sesuai foto) -->
+              <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+                <label class="block text-xs font-extrabold text-slate-800">Keperluan Bantuan Layanan Surat:</label>
+                
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" id="k_1" checked onchange="updateSuratPreview()" class="rounded text-emerald-600">
+                  <span>1. Kartu Tanda Penduduk (KTP)</span>
+                </label>
+
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" id="k_2" onchange="updateSuratPreview()" class="rounded text-emerald-600">
+                  <span>2. Kartu Susunan Keluarga (KSK)</span>
+                </label>
+
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" id="k_3" onchange="updateSuratPreview()" class="rounded text-emerald-600">
+                  <span>3. Surat Keterangan Pindah Tempat Tinggal</span>
+                </label>
+
+                <div class="space-y-1.5">
+                  <label class="flex items-center gap-2 text-xs cursor-pointer">
+                    <input type="checkbox" id="k_4" onchange="updateSuratPreview()" class="rounded text-emerald-600">
+                    <span>4. Surat Keterangan Bepergian</span>
+                  </label>
+                  <div class="grid grid-cols-2 gap-2 pl-5">
+                    <input type="text" id="k_4_tujuan" oninput="updateSuratPreview()" placeholder="Ke tujuan..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                    <input type="text" id="k_4_selama" oninput="updateSuratPreview()" placeholder="Selama..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="flex items-center gap-2 text-xs cursor-pointer">
+                    <input type="checkbox" id="k_5" onchange="updateSuratPreview()" class="rounded text-emerald-600">
+                    <span>5. Surat Keterangan Lainnya:</span>
+                  </label>
+                  <div class="pl-5">
+                    <input type="text" id="k_5_ket" oninput="updateSuratPreview()" placeholder="Misal: Keterangan Domisili / Usaha / SKCK" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tombol Aksi -->
+              <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                <button type="submit" class="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                  <span>📨 Ajukan ke Admin RT</span>
+                </button>
+                <button type="button" onclick="window.print()" class="py-3 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                  <span>🖨️ Cetak / PDF</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- PRATINJAU DOKUMEN SURAT RESMI (KANAN - PERSIS FORMAT FOTO) -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex items-center justify-between bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl no-print">
+              <span class="text-xs font-semibold text-amber-900">👁️ Pratinjau Blangko Resmi Kelurahan Candirenggo (Siap Cetak A4)</span>
+              <button onclick="window.print()" class="text-xs font-bold text-emerald-700 hover:underline">Cetak Sekarang →</button>
+            </div>
+
+            <!-- KERTAS SURAT A4 -->
+            <div class="overflow-x-auto pb-2">
+              <div id="printable-surat-area" class="surat-font bg-white text-black border border-slate-300 shadow-lg mx-auto p-6 sm:p-10 min-w-[620px] max-w-[760px] leading-snug text-[13px] sm:text-[14px]">
+                
+                <!-- KOP SURAT -->
+                <div class="text-center font-bold tracking-wide leading-tight">
+                  <div class="text-[15px] sm:text-[16px]">KELURAHAN CANDIRENGGO</div>
+                  <div class="text-[14px] sm:text-[15px]">RUKUN WARGA <span id="doc-rw">12</span></div>
+                  <div class="text-[14px] sm:text-[15px]">RUKUN TETANGGA <span id="doc-rt">14</span></div>
+                </div>
+                <!-- Garis Ganda Kop -->
+                <div class="mt-2 mb-4 border-t-2 border-b border-black h-[4px]"></div>
+
+                <!-- Nomor & Tanggal -->
+                <div class="flex justify-between items-start mb-3">
+                  <table class="border-collapse">
+                    <tr>
+                      <td class="w-20">Nomor</td>
+                      <td class="w-3">:</td>
+                      <td><span id="doc-nomor" class="dot-line min-w-[155px] px-1 text-center font-semibold">....... / RT 14 / ......</span></td>
+                    </tr>
+                    <tr>
+                      <td>Lampiran</td>
+                      <td>:</td>
+                      <td><span id="doc-lampiran" class="dot-line min-w-[155px] px-1">-</span></td>
+                    </tr>
+                    <tr>
+                      <td>Perihal</td>
+                      <td>:</td>
+                      <td class="font-bold underline">Surat Pengantar</td>
+                    </tr>
+                  </table>
+
+                  <div class="text-right">
+                    Candirenggo, <span id="doc-tanggal" class="dot-line min-w-[130px] text-left px-1"></span>
+                  </div>
+                </div>
+
+                <!-- Kepada Yth -->
+                <div class="flex items-start mb-4">
+                  <div class="w-20">Kepada</div>
+                  <div class="w-3">:</div>
+                  <div>
+                    <div>Yth. Kepala Kelurahan Candirenggo</div>
+                    <div>di</div>
+                    <div class="pl-4">Candirenggo</div>
+                  </div>
+                </div>
+
+                <!-- Paragraf Pembuka -->
+                <div class="pl-20 sm:pl-23">
+                  <p class="mb-2.5">
+                    Bersama ini kami hadapkan seorang 
+                    <span id="doc-jk-laki" class="font-semibold">laki-laki</span> / 
+                    <span id="doc-jk-perempuan" class="line-through text-slate-400">perempuan</span> :
+                  </p>
+
+                  <!-- Tabel Data Diri (10 Baris persis foto) -->
+                  <table class="w-full border-collapse mb-3">
+                    <tr>
+                      <td class="w-44 py-0.5">- &nbsp;Nama</td>
+                      <td class="w-3">:</td>
+                      <td class="border-b border-dotted border-black font-semibold px-1" id="doc-nama"></td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;Tempat / Tgl. Lahir</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1" id="doc-ttl"></td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;Kebangsaan</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1 uppercase" id="doc-kebangsaan">INDONESIA</td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;Agama</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1" id="doc-agama">Islam</td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;Pekerjaan</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1" id="doc-pekerjaan"></td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;Status Perkawinan</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1">
+                        <span id="doc-st-1" class="font-bold underline">1. Kawin</span> &nbsp;
+                        <span id="doc-st-2" class="line-through text-slate-400">2. Belum Kawin</span> &nbsp;
+                        <span id="doc-st-3" class="line-through text-slate-400">3. Janda / Duda</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;Pendidikan Terakhir</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1" id="doc-pendidikan">SMA / SMK / Sederajat</td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;No. KTP</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1" id="doc-ktp"></td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;No. KSK</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1" id="doc-ksk"></td>
+                    </tr>
+                    <tr>
+                      <td class="py-0.5">- &nbsp;Alamat</td>
+                      <td>:</td>
+                      <td class="border-b border-dotted border-black px-1" id="doc-alamat"></td>
+                    </tr>
+                  </table>
+
+                  <!-- Keperluan 1 - 5 -->
+                  <p class="mb-1.5">Kepada yang bersangkutan mohon bantuan dilayani surat</p>
+                  <ol class="space-y-1 mb-4">
+                    <li id="doc-k-1" class="font-bold">1. Kartu Tanda Penduduk (KTP) <span class="text-xs font-normal">[✓]</span></li>
+                    <li id="doc-k-2" class="text-slate-500">2. Kartu Susunan Keluarga (KSK)</li>
+                    <li id="doc-k-3" class="text-slate-500">3. Surat Keterangan Pindah Tempat Tinggal</li>
+                    <li id="doc-k-4" class="text-slate-500">
+                      4. Surat Keterangan Bepergian ke <span id="doc-k4-tujuan" class="dot-line min-w-[110px] px-1"></span> selama <span id="doc-k4-selama" class="dot-line min-w-[75px] px-1"></span>
+                    </li>
+                    <li id="doc-k-5" class="text-slate-500">
+                      5. Surat Keterangan : <span id="doc-k5-ket" class="dot-line min-w-[230px] px-1"></span>
+                    </li>
+                  </ol>
+
+                  <p class="mb-5">Demikian untuk menjadikan periksa dan mohon penyelesaiannya</p>
+                </div>
+
+                <!-- Tanda Tangan RW & RT -->
+                <div class="grid grid-cols-2 gap-6 text-center mt-4 mb-8">
+                  <div>
+                    <div>Mengetahui</div>
+                    <div>Ketua Rukun Warga (RW) <span id="doc-ttd-rw">12</span></div>
+                    <div class="h-16"></div>
+                    <div class="font-bold underline" id="doc-nama-rw">........................................</div>
+                  </div>
+                  <div>
+                    <div>&nbsp;</div>
+                    <div>Ketua Rukun Tetangga (RT) <span id="doc-ttd-rt">14</span></div>
+                    <div class="h-16"></div>
+                    <div class="font-bold underline" id="doc-nama-rt">........................................</div>
+                  </div>
+                </div>
+
+                <!-- Catatan Kiri Bawah Persis Foto -->
+                <div class="text-[11px] sm:text-[12px] leading-tight">
+                  <div class="font-bold underline">Catatan :</div>
+                  <div>Harap dilampiri :</div>
+                  <div>1. FOTOCOPY KARTU SUSUNAN KELUARGA</div>
+                  <div>2. FOTOCOPY KTP</div>
+                  <div>3. PBB</div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Riwayat Pengajuan Surat User -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm no-print">
+              <h5 class="text-sm font-extrabold text-slate-900 mb-3">📋 Status Pengajuan Surat Saya</h5>
+              <div id="user-surat-list" class="space-y-2.5 text-xs">
+                <!-- Diisi lewat JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ADUAN & LAPORAN WARGA -->
+      <section id="panel-aduan" class="service-panel hidden no-print">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h4 class="text-lg font-extrabold text-slate-900">📢 Kirim Laporan / Aspirasi Warga</h4>
+            <p class="text-xs text-slate-500 mt-1 mb-4">Sampaikan keluhan lampu jalan mati, kebersihan selokan, keamanan lingkungan, atau usulan warga.</p>
+            <form onsubmit="submitAduan(event)" class="space-y-3.5 text-sm">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Laporan</label>
+                <select id="aduan-kategori" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white">
+                  <option value="Keamanan & Ronda">🛡️ Keamanan & Ronda</option>
+                  <option value="Kebersihan & Lingkungan">🌿 Kebersihan & Lingkungan</option>
+                  <option value="Infrastruktur / Lampu Jalan">💡 Infrastruktur / Lampu Jalan</option>
+                  <option value="Sosial & Kemasyarakatan">🤝 Sosial & Kemasyarakatan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Lokasi / Keterangan Singkat *</label>
+                <input type="text" id="aduan-judul" required placeholder="Contoh: Lampu PJU Gang 2 mati" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Detail Laporan *</label>
+                <textarea id="aduan-isi" rows="3" required placeholder="Jelaskan kondisi secara singkat..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300"></textarea>
+              </div>
+              <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition">
+                Kirim Laporan ke Pengurus RT
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h4 class="text-lg font-extrabold text-slate-900 mb-4">Daftar Aspirasi & Tindak Lanjut RT</h4>
+            <div id="list-aduan" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: INFO KAS & IURAN RT -->
+      <section id="panel-kas" class="service-panel hidden no-print">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <h4 class="text-lg font-extrabold text-slate-900">💰 Transparansi Kas & Iuran Warga RT</h4>
+              <p class="text-xs text-slate-500">Laporan pemasukan iuran bulanan dan pengeluaran operasional kampung.</p>
+            </div>
+            <div class="px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-right">
+              <div class="text-[11px] font-semibold text-emerald-700">Saldo Kas RT Saat Ini</div>
+              <div id="kas-total-saldo" class="text-xl font-extrabold text-emerald-900">Rp 4.850.000</div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-4">Tanggal</th>
+                  <th class="py-3 px-4">Uraian Transaksi</th>
+                  <th class="py-3 px-4">Jenis</th>
+                  <th class="py-3 px-4 text-right">Nominal</th>
+                </tr>
+              </thead>
+              <tbody id="kas-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: JADWAL RONDA & KEGIATAN -->
+      <section id="panel-jadwal" class="service-panel hidden no-print">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h4 class="text-lg font-extrabold text-slate-900 mb-1">🔦 Jadwal Ronda Malam (Siskamling)</h4>
+            <p class="text-xs text-slate-500 mb-4">Pukul 23.00 – 03.00 WIB • Pos Kamling Utama</p>
+            <div class="space-y-2.5 text-sm">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+                <span class="font-bold text-slate-800">Senin & Kamis</span>
+                <span class="text-slate-600">Regu Melati (Blok A1 - A10)</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+                <span class="font-bold text-slate-800">Selasa & Jumat</span>
+                <span class="text-slate-600">Regu Kenanga (Blok B1 - B12)</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+                <span class="font-bold text-slate-800">Rabu & Sabtu</span>
+                <span class="text-slate-600">Regu Mawar (Blok C1 - C15)</span>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between">
+                <span class="font-bold text-emerald-900">Minggu Malam</span>
+                <span class="text-emerald-700 font-medium">Patroli Gabungan Pemuda & Pengurus</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h4 class="text-lg font-extrabold text-slate-900 mb-1">🗓️ Agenda Rutin Warga Candirenggo</h4>
+            <p class="text-xs text-slate-500 mb-4">Kegiatan guyub rukun "Se Duluran Sak Lawase"</p>
+            <div class="space-y-3 text-sm">
+              <div class="p-3.5 rounded-xl border border-slate-200">
+                <div class="text-xs font-bold text-emerald-700">Setiap Minggu Pagi • 06.30 WIB</div>
+                <div class="font-bold text-slate-900 mt-0.5">Kerja Bakti & Senam Sehat Kampung</div>
+                <div class="text-xs text-slate-500 mt-1">Titik kumpul di Balai RT / Lapangan Serbaguna.</div>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200">
+                <div class="text-xs font-bold text-amber-700">Tanggal 10 Setiap Bulan • 09.00 WIB</div>
+                <div class="font-bold text-slate-900 mt-0.5">Posyandu Balita & Lansia</div>
+                <div class="text-xs text-slate-500 mt-1">Pemeriksaan kesehatan gratis bersama kader PKK.</div>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200">
+                <div class="text-xs font-bold text-sky-700">Malam Minggu Kliwon • 19.30 WIB</div>
+                <div class="font-bold text-slate-900 mt-0.5">Rapat Rutin Bapak-Bapak & Arisan RT</div>
+                <div class="text-xs text-slate-500 mt-1">Pembahasan keamanan, kas RT, dan silaturahmi warga.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PANEL KONTROL KHUSUS ADMIN RT -->
+      <section id="panel-admin" class="service-panel hidden no-print space-y-6">
+        <div class="bg-slate-900 text-white rounded-3xl p-6 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 text-xs font-bold">Mode Administrator Terproteksi</span>
+                <span id="cloud-sync-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-semibold">☁️ Menghubungkan Cloud...</span>
+              </div>
+              <h4 class="text-xl font-extrabold mt-1.5">Panel Kelola Pengurus RT 14 / RW 12 Kelurahan Candirenggo</h4>
+              <p class="text-xs text-slate-300 mt-0.5">Kelola pengajuan surat warga, identitas kop surat RT/RW, PIN keamanan admin, serta berita pengumuman di halaman utama.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Pengaturan Identitas Kop Surat RT/RW, PIN Admin & Berita -->
+          <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div>
+              <h5 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 mb-3">🏛️ Pengaturan Kop & Pejabat RT/RW</h5>
+              <form onsubmit="saveRtSettings(event)" class="space-y-3 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor RW</label>
+                    <input type="text" id="set-rw" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor RT</label>
+                    <input type="text" id="set-rt" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Ketua RW</label>
+                  <input type="text" id="set-ketua-rw" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Ketua RT</label>
+                  <input type="text" id="set-ketua-rt" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div class="pt-2 border-t border-slate-100 space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WA Admin RT (Format 628...)</label>
+                    <input type="text" id="set-wa-admin" placeholder="Contoh: 6281234567890" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-xs">
+                    <p class="text-[11px] text-slate-500 mt-1">Gunakan awalan kode negara <strong>62</strong> tanpa tanda + atau spasi.</p>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">URL Webhook / API WA (Opsional)</label>
+                    <input type="url" id="set-wa-webhook" placeholder="https://api.contoh-wa.com/send-message" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-xs">
+                    <p class="text-[11px] text-slate-500 mt-1">Jika diisi, sistem akan mencoba mengirim rekap otomatis lewat <code class="font-mono">fetch</code> POST saat surat diajukan.</p>
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold rounded-xl transition">
+                  Simpan Pengaturan Kop Surat & WA
+                </button>
+              </form>
+            </div>
+
+            <!-- Ganti & Reset PIN / Password Admin -->
+            <div class="pt-4 border-t border-slate-100">
+              <h5 class="text-base font-extrabold text-slate-900 mb-1">🔐 Keamanan & Ganti PIN Admin</h5>
+              <p class="text-xs text-slate-500 mb-3">Ubah password/PIN pengurus RT agar akses admin tetap aman.</p>
+              <form onsubmit="handleChangeAdminPin(event)" class="space-y-2.5 text-sm">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">PIN / Password Lama *</label>
+                  <input type="password" id="pin-old" required placeholder="Masukkan PIN saat ini" class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">PIN Baru *</label>
+                    <input type="password" id="pin-new" required minlength="4" placeholder="Minimal 4 karakter" class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi PIN Baru *</label>
+                    <input type="password" id="pin-confirm" required minlength="4" placeholder="Ulangi PIN baru" class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="submit" class="flex-1 py-2.5 px-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl transition text-xs sm:text-sm">
+                    Simpan PIN Baru
+                  </button>
+                  <button type="button" onclick="handleResetAdminPin()" class="py-2.5 px-3 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 font-semibold rounded-xl transition text-xs">
+                    Reset Default
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tambah / Edit Berita RT -->
+            <div class="pt-4 border-t border-slate-100">
+              <h5 id="news-form-title" class="text-base font-extrabold text-slate-900 mb-3">📰 Tambah Berita / Pengumuman RT</h5>
+              <form onsubmit="saveNewsItem(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="news-edit-id" value="">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Judul Berita *</label>
+                  <input type="text" id="news-judul" required placeholder="Contoh: Jadwal Fogging & Kerja Bakti" class="w-full px-3.5 py-2 rounded-xl border border-slate-300">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+                  <select id="news-kategori" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white">
+                    <option value="Pengumuman">Pengumuman</option>
+                    <option value="Kegiatan Warga">Kegiatan Warga</option>
+                    <option value="Kesehatan & Posyandu">Kesehatan & Posyandu</option>
+                    <option value="Keamanan">Keamanan</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Isi Berita *</label>
+                  <textarea id="news-isi" rows="3" required placeholder="Tulis informasi lengkap untuk warga..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></textarea>
+                </div>
+                <div class="flex gap-2">
+                  <button type="submit" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition">
+                    Publikasikan Berita
+                  </button>
+                  <button type="button" id="news-cancel-edit" onclick="resetNewsForm()" class="hidden px-3 py-2.5 bg-slate-200 text-slate-700 font-bold rounded-xl">
+                    Batal
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Verifikasi & Penomoran Surat Warga -->
+          <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h5 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 mb-4">📑 Daftar Pengajuan Surat Pengantar Warga</h5>
+            <div id="admin-surat-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- D. BAGIAN PALING BAWAH: NEWS / BERITA & PENGUMUMAN RT     -->
+      <!-- ========================================================= -->
+      <section id="news-section" class="pt-4 border-t border-slate-200 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Kabar Warga RT 14 / RW 12 Candirenggo</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">📰 News & Pengumuman Warga RT 14</h3>
+          </div>
+          <span id="news-access-hint" class="text-xs px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium">
+            Mode Baca Warga (Read-Only)
+          </span>
+        </div>
+
+        <div id="news-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Kartu berita dirender lewat JavaScript -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-5 px-4 text-center text-xs text-slate-500 no-print mt-10">
+      <p class="font-semibold text-slate-700">Portal Layanan Digital RT 14 / RW 12 • Kelurahan Candirenggo</p>
+      <p class="mt-0.5 italic text-emerald-700">"Se Duluran Sak Lawase"</p>
+    </footer>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIKA JAVASCRIPT & STATE MANAGEMENT                      -->
+  <!-- ========================================================= -->
+  <!-- LOGIKA JAVASCRIPT, CLOUD STORAGE & STATE MANAGEMENT       -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DEFAULT_ADMIN_PIN = 'admin123';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'rt14-rw12-candirenggo';
+
+    let db = null;
+    let auth = null;
+    let firebaseUser = null;
+    let isCloudReady = false;
+
+    // Data Default Awal (RT 14 / RW 12 Kelurahan Candirenggo)
+    const DEFAULT_SETTINGS = {
+      rw: '12',
+      rt: '14',
+      ketuaRw: 'H. SUTRISNO, S.Sos',
+      ketuaRt: 'BAMBANG HERMANTO',
+      adminPin: DEFAULT_ADMIN_PIN,
+      waAdmin: '6281234567890',
+      waWebhookUrl: ''
+    };
+
+    const DEFAULT_NEWS = [
+      {
+        id: 'news-1',
+        judul: 'Kerja Bakti Bersih Saluran Air & Lingkungan RT 14 / RW 12',
+        kategori: 'Kegiatan Warga',
+        tanggal: 'Minggu, 13 Desember 2026',
+        isi: 'Diharapkan seluruh warga RT 14 RW 12 hadir pada pukul 06.30 WIB di depan Pos Kamling membawa peralatan kebersihan untuk antisipasi musim penghujan. Guyub rukun se duluran sak lawase!'
+      },
+      {
+        id: 'news-2',
+        judul: 'Jadwal Pelayanan Posyandu Balita & Lansia RW 12 Candirenggo',
+        kategori: 'Kesehatan & Posyandu',
+        tanggal: 'Kamis, 10 Desember 2026',
+        isi: 'Kader PKK mengundang ibu-ibu yang memiliki balita serta warga lansia RT 14 untuk hadir di Balai RW 12 mulai pukul 08.30 WIB guna penimbangan dan cek tensi rutin.'
+      },
+      {
+        id: 'news-3',
+        judul: 'Himbauan Pengaktifan Siskamling & Tamu Wajib Lapor RT 14',
+        kategori: 'Keamanan',
+        tanggal: 'Senin, 07 Desember 2026',
+        isi: 'Demi menjaga keamanan bersama di lingkungan RT 14 RW 12 Kelurahan Candirenggo, tamu yang menginap lebih dari 1x24 jam harap melapor kepada Ketua RT 14.'
+      }
+    ];
+
+    const DEFAULT_KAS = [
+      { tanggal: '01 Des 2026', uraian: 'Saldo Awal Bulan Desember', jenis: 'Masuk', nominal: 4200000 },
+      { tanggal: '05 Des 2026', uraian: 'Iuran Kebersihan & Keamanan Warga (45 KK)', jenis: 'Masuk', nominal: 1125000 },
+      { tanggal: '08 Des 2026', uraian: 'Perbaikan Lampu PJU Gang Melati', jenis: 'Keluar', nominal: -275000 },
+      { tanggal: '11 Des 2026', uraian: 'Konsumsi Kerja Bakti & Rapat RT', jenis: 'Keluar', nominal: -200000 }
+    ];
+
+    const DEFAULT_ADUAN = [
+      {
+        id: 'aduan-1',
+        pelapor: 'Siti Aminah (Blok B-04)',
+        kategori: 'Infrastruktur / Lampu Jalan',
+        judul: 'Lampu penerangan depan gang B berkedip',
+        isi: 'Mohon dibantu pengecekan lampu jalan di pertigaan Blok B karena sering mati saat malam.',
+        status: 'Sudah Ditangani',
+        tanggal: '10 Des 2026'
+      }
+    ];
+
+    // State Aplikasi (In-Memory + Cloud Firestore Sync)
+    let currentUser = null; // { name, role: 'warga'|'admin', rumah }
+    let rtSettings = { ...DEFAULT_SETTINGS };
+    let newsList = [...DEFAULT_NEWS];
+    let suratList = [];
+    let aduanList = [...DEFAULT_ADUAN];
+
+    function updateCloudBadge(text, isSuccess = true) {
+      const badge = document.getElementById('cloud-sync-badge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = isSuccess
+        ? 'px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-semibold'
+        : 'px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-semibold';
+    }
+
+    function updateLoginPinHint() {
+      const hint = document.getElementById('login-pin-hint');
+      if (!hint) return;
+      if (rtSettings.adminPin && rtSettings.adminPin !== DEFAULT_ADMIN_PIN) {
+        hint.innerHTML = '🔒 Menggunakan PIN Admin khusus yang telah diatur pengurus RT.';
+      } else {
+        hint.innerHTML = '🔑 PIN Admin default: <strong class="font-mono select-all">admin123</strong> (Dapat diubah di Panel Admin)';
+      }
+    }
+
+    // Inisialisasi Firebase Auth & Firestore (RULE 1, 2, 3)
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateCloudBadge('⚡ Mode Lokal Aktif', false);
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // RULE 3: Auth sebelum query Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+          firebaseUser = user;
+          if (!user) return;
+          isCloudReady = true;
+          updateCloudBadge('☁️ Tersinkronisasi Online', true);
+          await setupFirestoreListeners();
+        });
+      } catch (err) {
+        console.error('Inisialisasi Cloud gagal, menggunakan mode sesi lokal:', err);
+        updateCloudBadge('⚡ Mode Sesi Lokal', false);
+      }
+    }
+
+    async function setupFirestoreListeners() {
+      if (!db || !firebaseUser) return;
+
+      // 1. Listener Pengaturan & PIN Admin (Public config doc)
+      const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'rt_config', 'main');
+      onSnapshot(settingsDocRef, async (snap) => {
+        if (snap.exists()) {
+          rtSettings = { ...DEFAULT_SETTINGS, ...snap.data() };
+          updateLoginPinHint();
+          if (currentUser) applyRtSettingsToUI();
+        } else {
+          await setDoc(settingsDocRef, rtSettings);
+        }
+      }, (err) => console.error('Error listener settings:', err));
+
+      // 2. Listener Berita / Pengumuman Warga
+      const newsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'rt_news');
+      onSnapshot(newsColRef, async (snap) => {
+        if (snap.empty) {
+          for (const item of DEFAULT_NEWS) {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_news', item.id), item);
+          }
+        } else {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          newsList = items;
+          if (currentUser) renderNews();
+        }
+      }, (err) => console.error('Error listener news:', err));
+
+      // 3. Listener Pengajuan Surat Warga
+      const suratColRef = collection(db, 'artifacts', appId, 'public', 'data', 'rt_surat');
+      onSnapshot(suratColRef, (snap) => {
+        const items = [];
+        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+        items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        suratList = items;
+        if (currentUser) {
+          renderUserSuratList();
+          renderAdminSuratList();
+        }
+      }, (err) => console.error('Error listener surat:', err));
+
+      // 4. Listener Aduan & Aspirasi Warga
+      const aduanColRef = collection(db, 'artifacts', appId, 'public', 'data', 'rt_aduan');
+      onSnapshot(aduanColRef, async (snap) => {
+        if (snap.empty) {
+          for (const item of DEFAULT_ADUAN) {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_aduan', item.id), item);
+          }
+        } else {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          aduanList = items;
+          if (currentUser) renderAduan();
+        }
+      }, (err) => console.error('Error listener aduan:', err));
+    }
+
+    // Inisialisasi saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      setTodayDateOnLetter();
+      updateLoginPinHint();
+      initCloudSync();
+    });
+
+    // Toast Notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'warning'
+        ? 'bg-amber-500 text-slate-950'
+        : 'bg-emerald-700 text-white';
+
+      toast.className = `${colors} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-0`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Modal Konfirmasi Custom
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // ==========================================
+    // 1. LOGIKA LOGIN & PEMISAHAN ROLE
+    // ==========================================
+    function switchLoginRole(role) {
+      const tabWarga = document.getElementById('tab-role-warga');
+      const tabAdmin = document.getElementById('tab-role-admin');
+      const formWarga = document.getElementById('form-login-warga');
+      const formAdmin = document.getElementById('form-login-admin');
+
+      if (role === 'warga') {
+        tabWarga.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-white text-emerald-700';
+        tabAdmin.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+        formWarga.classList.remove('hidden');
+        formAdmin.classList.add('hidden');
+      } else {
+        tabAdmin.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-slate-900 text-amber-300';
+        tabWarga.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+        formAdmin.classList.remove('hidden');
+        formWarga.classList.add('hidden');
+      }
+    }
+
+    function handleLoginWarga(e) {
+      e.preventDefault();
+      const nama = document.getElementById('warga-nama').value.trim();
+      const rumah = document.getElementById('warga-rumah').value.trim();
+      if (!nama) {
+        showToast('Silakan masukkan nama Anda terlebih dahulu.', 'error');
+        return;
+      }
+      currentUser = { name: nama, role: 'warga', rumah };
+      enterDashboard();
+      showToast(`Selamat datang, ${nama}!`);
+    }
+
+    function handleLoginAdmin(e) {
+      e.preventDefault();
+      const nama = document.getElementById('admin-nama').value.trim();
+      const pin = document.getElementById('admin-pin').value.trim();
+      const activePin = rtSettings.adminPin || DEFAULT_ADMIN_PIN;
+
+      if (pin !== activePin) {
+        showToast('PIN Admin salah! Warga biasa tidak diizinkan masuk ke mode Pengurus.', 'error');
+        return;
+      }
+
+      currentUser = { name: nama || 'Pengurus RT', role: 'admin', rumah: 'Sekretariat RT 14' };
+      enterDashboard();
+      showToast(`Login Admin berhasil. Halo, ${currentUser.name}!`);
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('admin-pin').value = '';
+      showToast('Anda telah keluar dari portal.');
+    }
+
+    function enterDashboard() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+
+      // Update Sapaan Halo di Header & Banner
+      document.getElementById('header-user-name').textContent = currentUser.name;
+      document.getElementById('banner-user-name').textContent = currentUser.name;
+      document.getElementById('header-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+
+      // Otomatis isi nama di form surat
+      const inputSuratNama = document.getElementById('s_nama');
+      if (!inputSuratNama.value) {
+        inputSuratNama.value = currentUser.name;
+      }
+
+      // Badge & Hak Akses berdasarkan Role
+      const roleBadge = document.getElementById('header-role-badge');
+      const btnAdmin = document.getElementById('nav-btn-admin');
+      const newsHint = document.getElementById('news-access-hint');
+      const rumahChip = document.getElementById('banner-rumah-chip');
+
+      if (currentUser.rumah) {
+        rumahChip.textContent = `🏠 ${currentUser.rumah}`;
+        rumahChip.classList.remove('hidden');
+      } else {
+        rumahChip.classList.add('hidden');
+      }
+
+      if (currentUser.role === 'admin') {
+        roleBadge.textContent = `🛡️ Admin RT ${rtSettings.rt} / RW ${rtSettings.rw}`;
+        roleBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
+        btnAdmin.classList.remove('hidden');
+        newsHint.textContent = 'Mode Admin: Anda dapat menambah, mengedit, atau menghapus berita';
+        newsHint.className = 'text-xs px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 font-semibold';
+      } else {
+        roleBadge.textContent = `👤 Warga RT ${rtSettings.rt} / RW ${rtSettings.rw} • Candirenggo`;
+        roleBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        btnAdmin.classList.add('hidden');
+        newsHint.textContent = 'Mode Baca Warga (Read-Only)';
+        newsHint.className = 'text-xs px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium';
+      }
+
+      applyRtSettingsToUI();
+      updateSuratPreview();
+      renderNews();
+      renderUserSuratList();
+      renderAdminSuratList();
+      renderAduan();
+      renderKas();
+      switchServiceTab('surat');
+    }
+
+    // ==========================================
+    // 2. NAVIGASI BILAH KONTROL
+    // ==========================================
+    function switchServiceTab(tabName) {
+      if (tabName === 'admin' && (!currentUser || currentUser.role !== 'admin')) {
+        showToast('Akses ditolak! Halaman ini khusus Pengurus/Admin RT.', 'error');
+        return;
+      }
+
+      document.querySelectorAll('.service-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`panel-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.service-tab-btn').forEach(btn => {
+        if (btn.id === 'nav-btn-admin') {
+          btn.className = `${currentUser?.role === 'admin' ? '' : 'hidden'} col-span-2 sm:col-span-4 lg:col-span-1 service-tab-btn p-4 rounded-2xl bg-slate-900 text-amber-300 hover:bg-slate-800 border border-slate-800 flex flex-col items-start gap-2 text-left transition ${tabName === 'admin' ? 'ring-4 ring-amber-400/50' : ''}`;
+        } else if (btn.id === `nav-btn-${tabName}`) {
+          btn.className = 'service-tab-btn p-4 rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20 border border-emerald-600 flex flex-col items-start gap-2 text-left transition';
+        } else {
+          btn.className = 'service-tab-btn p-4 rounded-2xl bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200 flex flex-col items-start gap-2 text-left transition';
+        }
+      });
+    }
+
+    // ==========================================
+    // 3. MODUL SURAT PENGANTAR (FORMAT FOTO)
+    // ==========================================
+    function setTodayDateOnLetter() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const picker = document.getElementById('s_tanggal_picker');
+      if (picker && !picker.value) {
+        picker.value = `${yyyy}-${mm}-${dd}`;
+      }
+      formatDateToIndo(picker ? picker.value : `${yyyy}-${mm}-${dd}`);
+    }
+
+    function formatDateToIndo(isoDate) {
+      const bulan = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      if (!isoDate) return;
+      const parts = isoDate.split('-');
+      if (parts.length === 3) {
+        const formatted = `${parseInt(parts[2], 10)} ${bulan[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+        document.getElementById('doc-tanggal').textContent = formatted;
+      }
+    }
+
+    function applyRtSettingsToUI() {
+      document.getElementById('header-rt-info').textContent = `RT ${rtSettings.rt} / RW ${rtSettings.rw} • Kelurahan Candirenggo`;
+      document.getElementById('banner-rt-rw').textContent = `RT ${rtSettings.rt} / RW ${rtSettings.rw} Kelurahan Candirenggo`;
+
+      document.getElementById('doc-rw').textContent = rtSettings.rw;
+      document.getElementById('doc-rt').textContent = rtSettings.rt;
+      document.getElementById('doc-ttd-rw').textContent = rtSettings.rw;
+      document.getElementById('doc-ttd-rt').textContent = rtSettings.rt;
+      document.getElementById('doc-nama-rw').textContent = rtSettings.ketuaRw;
+      document.getElementById('doc-nama-rt').textContent = rtSettings.ketuaRt;
+
+      document.getElementById('set-rw').value = rtSettings.rw;
+      document.getElementById('set-rt').value = rtSettings.rt;
+      document.getElementById('set-ketua-rw').value = rtSettings.ketuaRw;
+      document.getElementById('set-ketua-rt').value = rtSettings.ketuaRt;
+      const waInput = document.getElementById('set-wa-admin');
+      const webhookInput = document.getElementById('set-wa-webhook');
+      if (waInput) waInput.value = rtSettings.waAdmin || '';
+      if (webhookInput) webhookInput.value = rtSettings.waWebhookUrl || '';
+
+      const nomorInput = document.getElementById('s_nomor');
+      if (nomorInput && !nomorInput.value.trim()) {
+        document.getElementById('doc-nomor').textContent = `....... / RT ${rtSettings.rt} / ......`;
+      }
+    }
+
+    function normalizeWaNumber(raw) {
+      let cleaned = String(raw || '').replace(/\D/g, '');
+      if (!cleaned) return '';
+      if (cleaned.startsWith('0')) {
+        cleaned = '62' + cleaned.slice(1);
+      }
+      return cleaned;
+    }
+
+    function buildSuratWaMessage(surat) {
+      const waktuPengajuan = surat.waktuPengajuan || new Date(surat.createdAt || Date.now()).toLocaleString('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+      const lines = [
+        `*PENGAJUAN SURAT PENGANTAR BARU*`,
+        `RT ${rtSettings.rt} / RW ${rtSettings.rw} • Kelurahan Candirenggo`,
+        `------------------------------------`,
+        `• *ID Pengajuan:* ${surat.id}`,
+        `• *Nama Pemohon:* ${surat.nama}`,
+        `• *NIK / No. KTP:* ${surat.ktp || '-'}`,
+        `• *No. KK / KSK:* ${surat.ksk || '-'}`,
+        `• *Alamat:* ${surat.alamat || '-'}`,
+        `• *Jenis Surat / Keperluan:* ${surat.keperluan}`,
+        `• *Waktu Pengajuan:* ${waktuPengajuan}`,
+        surat.nomorSurat ? `• *Nomor Surat:* ${surat.nomorSurat}` : null,
+        `------------------------------------`,
+        `Mohon tindak lanjut verifikasi & penandatanganan Surat Pengantar.`
+      ].filter(Boolean);
+      return lines.join('\n');
+    }
+
+    function openWhatsAppForSurat(suratOrId) {
+      const surat = typeof suratOrId === 'string'
+        ? suratList.find(s => s.id === suratOrId)
+        : suratOrId;
+      if (!surat) {
+        showToast('Data surat tidak ditemukan untuk dikirim ke WA.', 'error');
+        return;
+      }
+
+      const targetWa = normalizeWaNumber(rtSettings.waAdmin);
+      if (!targetWa) {
+        showToast('Nomor WA Admin RT belum diatur di Panel Admin.', 'warning');
+        return;
+      }
+
+      const text = buildSuratWaMessage(surat);
+      const waUrl = `https://wa.me/${targetWa}?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    async function sendSuratToWaWebhook(surat) {
+      const endpoint = (rtSettings.waWebhookUrl || '').trim();
+      if (!endpoint) return false;
+
+      const targetWa = normalizeWaNumber(rtSettings.waAdmin);
+      const message = buildSuratWaMessage(surat);
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: targetWa,
+            to: targetWa,
+            message,
+            rt: rtSettings.rt,
+            rw: rtSettings.rw,
+            kelurahan: 'Candirenggo',
+            surat
+          })
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return true;
+      } catch (err) {
+        console.error('Gagal mengirim notifikasi ke Webhook/API WA:', err);
+        showToast('Webhook/API WA gagal dihubungi, gunakan tombol Kirim ke WA.', 'warning');
+        return false;
+      }
+    }
+
+    async function submitSuratPengajuan(e) {
+      e.preventDefault();
+      const keperluanList = [];
+      if (document.getElementById('k_1').checked) keperluanList.push('1. KTP');
+      if (document.getElementById('k_2').checked) keperluanList.push('2. KSK');
+      if (document.getElementById('k_3').checked) keperluanList.push('3. Pindah Tempat Tinggal');
+      if (document.getElementById('k_4').checked) {
+        keperluanList.push(`4. Bepergian ke ${document.getElementById('k_4_tujuan').value || '-'} (${document.getElementById('k_4_selama').value || '-'})`);
+      }
+      if (document.getElementById('k_5').checked) {
+        keperluanList.push(`5. ${document.getElementById('k_5_ket').value || 'Surat Keterangan'}`);
+      }
+
+      if (keperluanList.length === 0) {
+        showToast('Pilih minimal satu keperluan layanan surat.', 'error');
+        return;
+      }
+
+      const newSurat = {
+        id: 'SRT-' + Date.now(),
+        createdAt: Date.now(),
+        pemohonLogin: currentUser.name,
+        jk: document.querySelector('input[name="s_jk"]:checked').value,
+        nama: document.getElementById('s_nama').value.trim(),
+        ttl: document.getElementById('s_ttl').value.trim(),
+        kebangsaan: document.getElementById('s_kebangsaan').value.trim(),
+        agama: document.getElementById('s_agama').value,
+        pekerjaan: document.getElementById('s_pekerjaan').value.trim(),
+        status: document.querySelector('input[name="s_status"]:checked').value,
+        pendidikan: document.getElementById('s_pendidikan').value,
+        ktp: document.getElementById('s_ktp').value.trim(),
+        ksk: document.getElementById('s_ksk').value.trim(),
+        alamat: document.getElementById('s_alamat').value.trim(),
+        keperluan: keperluanList.join(', '),
+        kChecks: {
+          k1: document.getElementById('k_1').checked,
+          k2: document.getElementById('k_2').checked,
+          k3: document.getElementById('k_3').checked,
+          k4: document.getElementById('k_4').checked,
+          k4Tujuan: document.getElementById('k_4_tujuan').value,
+          k4Selama: document.getElementById('k_4_selama').value,
+          k5: document.getElementById('k_5').checked,
+          k5Ket: document.getElementById('k_5_ket').value
+        },
+        statusSurat: 'Menunggu ACC Admin RT',
+        nomorSurat: document.getElementById('s_nomor').value.trim(),
+        lampiran: document.getElementById('s_lampiran').value.trim() || '-',
+        tanggalPicker: document.getElementById('s_tanggal_picker').value,
+        tanggalAjuan: document.getElementById('doc-tanggal').textContent,
+        waktuPengajuan: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+      };
+
+      if (isCloudReady && db && firebaseUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_surat', newSurat.id), newSurat);
+        } catch (err) {
+          console.error('Gagal menyimpan surat ke cloud:', err);
+        }
+      } else {
+        suratList.unshift(newSurat);
+        renderUserSuratList();
+        renderAdminSuratList();
+      }
+
+      const sentViaApi = await sendSuratToWaWebhook(newSurat);
+      if (sentViaApi) {
+        showToast('Pengajuan surat terkirim & notifikasi otomatis dikirim ke API WA!');
+      } else {
+        showToast('Pengajuan surat tersimpan! Klik "Kirim ke WA Admin" untuk membuka WhatsApp.');
+      }
+
+      if (normalizeWaNumber(rtSettings.waAdmin) && !sentViaApi) {
+        openWhatsAppForSurat(newSurat);
+      }
+    }
+
+    function loadSuratToPreview(id) {
+      const item = suratList.find(s => s.id === id);
+      if (!item) return;
+
+      document.querySelector(`input[name="s_jk"][value="${item.jk}"]`).checked = true;
+      document.getElementById('s_nama').value = item.nama;
+      document.getElementById('s_ttl').value = item.ttl;
+      document.getElementById('s_kebangsaan').value = item.kebangsaan;
+      document.getElementById('s_agama').value = item.agama;
+      document.getElementById('s_pekerjaan').value = item.pekerjaan;
+      document.querySelector(`input[name="s_status"][value="${item.status}"]`).checked = true;
+      document.getElementById('s_pendidikan').value = item.pendidikan;
+      document.getElementById('s_ktp').value = item.ktp;
+      document.getElementById('s_ksk').value = item.ksk;
+      document.getElementById('s_alamat').value = item.alamat;
+
+      if (item.kChecks) {
+        document.getElementById('k_1').checked = item.kChecks.k1;
+        document.getElementById('k_2').checked = item.kChecks.k2;
+        document.getElementById('k_3').checked = item.kChecks.k3;
+        document.getElementById('k_4').checked = item.kChecks.k4;
+        document.getElementById('k_4_tujuan').value = item.kChecks.k4Tujuan || '';
+        document.getElementById('k_4_selama').value = item.kChecks.k4Selama || '';
+        document.getElementById('k_5').checked = item.kChecks.k5;
+        document.getElementById('k_5_ket').value = item.kChecks.k5Ket || '';
+      }
+
+      document.getElementById('s_nomor').value = item.nomorSurat || '';
+      document.getElementById('s_lampiran').value = item.lampiran || '-';
+      if (item.tanggalPicker) {
+        document.getElementById('s_tanggal_picker').value = item.tanggalPicker;
+      }
+      document.getElementById('doc-nomor').textContent = item.nomorSurat || `....... / RT ${rtSettings.rt} / ......`;
+      updateSuratPreview();
+      switchServiceTab('surat');
+      showToast('Data surat dimuat ke pratinjau cetak.');
+    }
+
+    function renderUserSuratList() {
+      const container = document.getElementById('user-surat-list');
+      const mySurats = currentUser.role === 'admin'
+        ? suratList
+        : suratList.filter(s => s.pemohonLogin.toLowerCase() === currentUser.name.toLowerCase());
+
+      if (mySurats.length === 0) {
+        container.innerHTML = `<p class="text-slate-400 italic">Belum ada riwayat pengajuan surat.</p>`;
+        return;
+      }
+
+      container.innerHTML = mySurats.map(s => {
+        const isApproved = s.statusSurat === 'Disetujui';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-slate-800">${s.nama} <span class="font-normal text-slate-500">(${s.tanggalAjuan})</span></div>
+              <div class="text-slate-600 mt-0.5">Keperluan: ${s.keperluan}</div>
+              ${s.nomorSurat ? `<div class="text-emerald-700 font-bold mt-0.5">No. Surat: ${s.nomorSurat}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${s.statusSurat}
+              </span>
+              <button onclick="loadSuratToPreview('${s.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold text-slate-700">
+                Muat & Cetak
+              </button>
+              <button onclick="openWhatsAppForSurat('${s.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                💬 Kirim ke WA
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 4. PANEL ADMIN (ACC SURAT, PIN, SETTINGS, NEWS)
+    // ==========================================
+    async function saveRtSettings(e) {
+      e.preventDefault();
+      if (currentUser.role !== 'admin') return;
+      const waAdminClean = normalizeWaNumber(document.getElementById('set-wa-admin').value);
+      const waWebhookClean = (document.getElementById('set-wa-webhook').value || '').trim();
+      rtSettings = {
+        ...rtSettings,
+        rw: document.getElementById('set-rw').value.trim(),
+        rt: document.getElementById('set-rt').value.trim(),
+        ketuaRw: document.getElementById('set-ketua-rw').value.trim(),
+        ketuaRt: document.getElementById('set-ketua-rt').value.trim(),
+        waAdmin: waAdminClean,
+        waWebhookUrl: waWebhookClean
+      };
+      if (isCloudReady && db && firebaseUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_config', 'main'), rtSettings);
+      }
+      applyRtSettingsToUI();
+      showToast('Pengaturan RT/RW, Kop Surat & WA Admin berhasil diperbarui!');
+    }
+
+    async function handleChangeAdminPin(e) {
+      e.preventDefault();
+      if (currentUser.role !== 'admin') return;
+
+      const oldPin = document.getElementById('pin-old').value.trim();
+      const newPin = document.getElementById('pin-new').value.trim();
+      const confirmPin = document.getElementById('pin-confirm').value.trim();
+      const activePin = rtSettings.adminPin || DEFAULT_ADMIN_PIN;
+
+      if (oldPin !== activePin) {
+        showToast('PIN lama tidak sesuai!', 'error');
+        return;
+      }
+      if (newPin.length < 4) {
+        showToast('PIN baru minimal 4 karakter.', 'error');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        showToast('Konfirmasi PIN baru tidak cocok!', 'error');
+        return;
+      }
+
+      rtSettings.adminPin = newPin;
+      if (isCloudReady && db && firebaseUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_config', 'main'), rtSettings);
+      }
+      updateLoginPinHint();
+      document.getElementById('pin-old').value = '';
+      document.getElementById('pin-new').value = '';
+      document.getElementById('pin-confirm').value = '';
+      showToast('PIN / Password Admin berhasil diubah dan disimpan!');
+    }
+
+    function handleResetAdminPin() {
+      if (currentUser.role !== 'admin') return;
+      showConfirm(
+        'Reset PIN Admin ke Default',
+        `Kembalikan password/PIN Admin ke default ("${DEFAULT_ADMIN_PIN}")?`,
+        async () => {
+          rtSettings.adminPin = DEFAULT_ADMIN_PIN;
+          if (isCloudReady && db && firebaseUser) {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_config', 'main'), rtSettings);
+          }
+          updateLoginPinHint();
+          showToast(`PIN Admin dikembalikan ke default (${DEFAULT_ADMIN_PIN}).`);
+        }
+      );
+    }
+
+    function renderAdminSuratList() {
+      const container = document.getElementById('admin-surat-list');
+      if (suratList.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-400 italic">Belum ada pengajuan surat masuk dari warga.</p>`;
+        return;
+      }
+
+      container.innerHTML = suratList.map((s, idx) => {
+        const defaultNomor = s.nomorSurat || `${String(suratList.length - idx).padStart(3, '0')} / RT ${rtSettings.rt} / XII / 2026`;
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5 text-xs">
+            <div class="flex flex-wrap justify-between gap-2">
+              <div>
+                <span class="font-extrabold text-sm text-slate-900">${s.nama}</span>
+                <span class="text-slate-500 ml-1">• NIK: ${s.ktp}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full font-bold ${s.statusSurat === 'Disetujui' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${s.statusSurat}
+              </span>
+            </div>
+            <div class="text-slate-600">Keperluan: <strong>${s.keperluan}</strong></div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <input type="text" id="nomor-input-${s.id}" value="${defaultNomor}" placeholder="Nomor Surat" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-mono">
+              <button onclick="approveSurat('${s.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                ✓ Setujui & Beri Nomor
+              </button>
+              <button onclick="loadSuratToPreview('${s.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold">
+                Lihat Surat
+              </button>
+              <button onclick="openWhatsAppForSurat('${s.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                💬 Kirim ke WA
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function approveSurat(id) {
+      if (currentUser.role !== 'admin') return;
+      const nomorVal = document.getElementById(`nomor-input-${id}`).value.trim();
+      const target = suratList.find(s => s.id === id);
+      if (!target) return;
+
+      target.statusSurat = 'Disetujui';
+      target.nomorSurat = nomorVal;
+
+      if (isCloudReady && db && firebaseUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_surat', id), target);
+      } else {
+        renderAdminSuratList();
+        renderUserSuratList();
+      }
+      showToast(`Surat atas nama ${target.nama} telah disetujui.`);
+    }
+
+    // ==========================================
+    // 5. NEWS / BERITA RT (READ-ONLY USER, CRUD ADMIN)
+    // ==========================================
+    function renderNews() {
+      const grid = document.getElementById('news-grid');
+      const isAdmin = currentUser && currentUser.role === 'admin';
+
+      grid.innerHTML = newsList.map(item => `
+        <article class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                ${item.kategori}
+              </span>
+              <span class="text-[11px] text-slate-400">${item.tanggal}</span>
+            </div>
+            <h4 class="text-base font-extrabold text-slate-900 leading-snug mb-2">${item.judul}</h4>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${item.isi}</p>
+          </div>
+
+          ${isAdmin ? `
+            <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end gap-2">
+              <button onclick="editNewsItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">
+                ✏️ Edit
+              </button>
+              <button onclick="deleteNewsItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200">
+                🗑️ Hapus
+              </button>
+            </div>
+          ` : ''}
+        </article>
+      `).join('');
+    }
+
+    async function saveNewsItem(e) {
+      e.preventDefault();
+      if (currentUser.role !== 'admin') return;
+
+      const editId = document.getElementById('news-edit-id').value;
+      const judul = document.getElementById('news-judul').value.trim();
+      const kategori = document.getElementById('news-kategori').value;
+      const isi = document.getElementById('news-isi').value.trim();
+
+      if (editId) {
+        const target = newsList.find(n => n.id === editId);
+        if (target) {
+          target.judul = judul;
+          target.kategori = kategori;
+          target.isi = isi;
+          if (isCloudReady && db && firebaseUser) {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_news', editId), target);
+          }
+        }
+        showToast('Berita berhasil diperbarui!');
+      } else {
+        const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const now = new Date();
+        const newItem = {
+          id: 'news-' + Date.now(),
+          createdAt: Date.now(),
+          judul,
+          kategori,
+          tanggal: `${now.getDate()} ${bulan[now.getMonth()]} ${now.getFullYear()}`,
+          isi
+        };
+        if (isCloudReady && db && firebaseUser) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_news', newItem.id), newItem);
+        } else {
+          newsList.unshift(newItem);
+        }
+        showToast('Berita baru berhasil dipublikasikan!');
+      }
+
+      resetNewsForm();
+      renderNews();
+    }
+
+    function editNewsItem(id) {
+      if (currentUser.role !== 'admin') return;
+      const item = newsList.find(n => n.id === id);
+      if (!item) return;
+
+      document.getElementById('news-form-title').textContent = '✏️ Edit Berita RT';
+      document.getElementById('news-edit-id').value = item.id;
+      document.getElementById('news-judul').value = item.judul;
+      document.getElementById('news-kategori').value = item.kategori;
+      document.getElementById('news-isi').value = item.isi;
+      document.getElementById('news-cancel-edit').classList.remove('hidden');
+      switchServiceTab('admin');
+    }
+
+    function resetNewsForm() {
+      document.getElementById('news-form-title').textContent = '📰 Tambah Berita / Pengumuman RT';
+      document.getElementById('news-edit-id').value = '';
+      document.getElementById('news-judul').value = '';
+      document.getElementById('news-isi').value = '';
+      document.getElementById('news-cancel-edit').classList.add('hidden');
+    }
+
+    function deleteNewsItem(id) {
+      if (currentUser.role !== 'admin') return;
+      showConfirm('Hapus Berita', 'Apakah Anda yakin ingin menghapus pengumuman/berita ini?', async () => {
+        if (isCloudReady && db && firebaseUser) {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_news', id));
+        } else {
+          newsList = newsList.filter(n => n.id !== id);
+          renderNews();
+        }
+        showToast('Berita telah dihapus.');
+      });
+    }
+
+    // ==========================================
+    // 6. ADUAN & KAS RT
+    // ==========================================
+    async function submitAduan(e) {
+      e.preventDefault();
+      const kategori = document.getElementById('aduan-kategori').value;
+      const judul = document.getElementById('aduan-judul').value.trim();
+      const isi = document.getElementById('aduan-isi').value.trim();
+
+      const newAduan = {
+        id: 'aduan-' + Date.now(),
+        createdAt: Date.now(),
+        pelapor: `${currentUser.name}${currentUser.rumah ? ` (${currentUser.rumah})` : ''}`,
+        kategori,
+        judul,
+        isi,
+        status: 'Diterima Pengurus',
+        tanggal: 'Hari ini'
+      };
+
+      if (isCloudReady && db && firebaseUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_aduan', newAduan.id), newAduan);
+      } else {
+        aduanList.unshift(newAduan);
+        renderAduan();
+      }
+      document.getElementById('aduan-judul').value = '';
+      document.getElementById('aduan-isi').value = '';
+      showToast('Laporan Anda telah dikirim ke Pengurus RT!');
+    }
+
+    function renderAduan() {
+      const container = document.getElementById('list-aduan');
+      const isAdmin = currentUser && currentUser.role === 'admin';
+
+      container.innerHTML = aduanList.map(a => `
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-1.5">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <span class="text-xs font-bold text-emerald-700">${a.kategori}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${a.status === 'Sudah Ditangani' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${a.status}
+            </span>
+          </div>
+          <h5 class="font-bold text-sm text-slate-900">${a.judul}</h5>
+          <p class="text-xs text-slate-600">${a.isi}</p>
+          <div class="flex items-center justify-between pt-2 text-[11px] text-slate-400">
+            <span>Oleh: ${a.pelapor} • ${a.tanggal}</span>
+            ${isAdmin && a.status !== 'Sudah Ditangani' ? `
+              <button onclick="markAduanDone('${a.id}')" class="text-emerald-700 font-bold hover:underline">
+                ✓ Tandai Selesai
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function markAduanDone(id) {
+      if (currentUser.role !== 'admin') return;
+      const item = aduanList.find(a => a.id === id);
+      if (item) {
+        item.status = 'Sudah Ditangani';
+        if (isCloudReady && db && firebaseUser) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rt_aduan', id), item);
+        } else {
+          renderAduan();
+        }
+        showToast('Status laporan diperbarui menjadi Sudah Ditangani.');
+      }
+    }
+
+    function renderKas() {
+      const tbody = document.getElementById('kas-table-body');
+      tbody.innerHTML = DEFAULT_KAS.map(k => `
+        <tr>
+          <td class="py-3 px-4 text-xs text-slate-500">${k.tanggal}</td>
+          <td class="py-3 px-4 font-medium text-slate-800">${k.uraian}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-md text-xs font-bold ${k.jenis === 'Masuk' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${k.jenis}
+            </span>
+          </td>
+          <td class="py-3 px-4 text-right font-bold ${k.nominal >= 0 ? 'text-emerald-700' : 'text-rose-600'}">
+            ${k.nominal >= 0 ? '+' : '-'} Rp ${Math.abs(k.nominal).toLocaleString('id-ID')}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Ekspos fungsi ke window agar atribut onclick/onsubmit HTML berjalan pada script type="module"
+    Object.assign(window, {
+      switchLoginRole,
+      handleLoginWarga,
+      handleLoginAdmin,
+      logout,
+      switchServiceTab,
+      updateSuratPreview,
+      submitSuratPengajuan,
+      loadSuratToPreview,
+      openWhatsAppForSurat,
+      saveRtSettings,
+      handleChangeAdminPin,
+      handleResetAdminPin,
+      approveSurat,
+      saveNewsItem,
+      editNewsItem,
+      resetNewsForm,
+      deleteNewsItem,
+      submitAduan,
+      markAduanDone
+    });
+  </script>
+</body>
+</html>
